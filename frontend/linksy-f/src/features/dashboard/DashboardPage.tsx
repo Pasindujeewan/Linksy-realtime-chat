@@ -1,4 +1,11 @@
-import { LogOut, UserRound } from "lucide-react";
+import {
+  Compass,
+  House,
+  LogOut,
+  MessageCircle,
+  UserRound,
+  UsersRound,
+} from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import ChatUserList from "./ChatUserList";
@@ -37,8 +44,8 @@ export default function DashboardPage() {
 
   return (
     <main className="dashboard-shell">
-      <header className="dashboard-header">
-        <div className="dashboard-header-inner">
+      <div className="dashboard-app">
+        <nav className="dashboard-rail" aria-label="Main navigation">
           <Link to="/dashboard" className="dashboard-brand">
             <img
               src="/linksy-logo.svg"
@@ -48,11 +55,33 @@ export default function DashboardPage() {
             />
             <span>Linksy</span>
           </Link>
-          <div className="dashboard-header-actions">
-            <div className="dashboard-header-identity">
-              <span className="dashboard-header-name">{displayName}</span>
-              <span className="dashboard-header-caption">Your account</span>
-            </div>
+          <div className="dashboard-rail-links">
+            <Link
+              to="/dashboard"
+              aria-label="Dashboard"
+              title="Dashboard"
+              className="dashboard-rail-link dashboard-rail-link-active"
+            >
+              <House aria-hidden="true" />
+            </Link>
+            <a
+              href="#recent-chats-heading"
+              aria-label="Recent chats"
+              title="Recent chats"
+              className="dashboard-rail-link"
+            >
+              <MessageCircle aria-hidden="true" />
+            </a>
+            <a
+              href="#people-heading"
+              aria-label="Find people"
+              title="Find people"
+              className="dashboard-rail-link"
+            >
+              <UsersRound aria-hidden="true" />
+            </a>
+          </div>
+          <div className="dashboard-rail-bottom">
             <Link
               to="/profile"
               aria-label="View your profile"
@@ -60,11 +89,7 @@ export default function DashboardPage() {
               className="dashboard-avatar-link"
             >
               {avatarUrl ? (
-                <img
-                  src={avatarUrl}
-                  alt=""
-                  className="dashboard-header-avatar"
-                />
+                <img src={avatarUrl} alt="" className="dashboard-header-avatar" />
               ) : (
                 <span
                   aria-hidden="true"
@@ -78,66 +103,57 @@ export default function DashboardPage() {
               type="button"
               onClick={handleLogout}
               disabled={isLoggingOut}
-              className="dashboard-logout"
+              aria-label={isLoggingOut ? "Logging out" : "Log out"}
+              title={isLoggingOut ? "Logging out…" : "Log out"}
+              className="dashboard-rail-link dashboard-logout"
             >
-              <LogOut aria-hidden="true" className="h-4 w-4" />
-              {isLoggingOut ? "Logging out…" : "Log out"}
+              <LogOut aria-hidden="true" />
             </button>
           </div>
-        </div>
-      </header>
+        </nav>
 
-      <div className="dashboard-content">
-        <section className="dashboard-intro" aria-labelledby="dashboard-title">
-          <p className="dashboard-eyebrow">YOUR LINKSY SPACE</p>
-          <h1 id="dashboard-title">Good to see you, {displayName}.</h1>
-          <p>
-            Pick up a conversation or find someone new to chat with.
-          </p>
-        </section>
-
-        {isLoadingProfile && (
-          <p role="status" className="dashboard-loading">
-            Loading your profile…
-          </p>
-        )}
-
-        <div className="dashboard-layout">
-          <div className="dashboard-main-content">
-            <RecentChats />
-            <ChatUserList />
+        <aside className="dashboard-sidebar" aria-label="Your conversations">
+          <div className="dashboard-sidebar-top">
+            <p className="dashboard-eyebrow">YOUR INBOX</p>
+            <h1>Messages</h1>
+            <p>Pick up where you left off.</p>
           </div>
-          <aside
-            className="dashboard-profile-card"
-            aria-labelledby="account-heading"
-          >
-            <p className="dashboard-card-kicker">YOUR ACCOUNT</p>
-            <div className="dashboard-profile-summary">
-              {avatarUrl ? (
-                <img
-                  src={avatarUrl}
-                  alt=""
-                  className="dashboard-profile-avatar"
-                />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="dashboard-profile-avatar dashboard-profile-avatar-fallback"
-                >
-                  <UserRound />
+          <RecentChats />
+        </aside>
+
+        <section className="dashboard-main">
+          <header className="dashboard-header">
+            <div className="dashboard-header-copy">
+              <p className="dashboard-eyebrow">YOUR LINKSY SPACE</p>
+              <h2>Good to see you, {displayName}.</h2>
+            </div>
+            <div className="dashboard-header-actions">
+              <span className="dashboard-header-caption">Signed in as</span>
+              <span className="dashboard-header-name">{displayName}</span>
+            </div>
+          </header>
+
+          <div className="dashboard-content">
+            {isLoadingProfile && (
+              <p role="status" className="dashboard-loading">
+                Loading your profile…
+              </p>
+            )}
+            <div className="dashboard-discovery-heading">
+              <div>
+                <span className="dashboard-discovery-icon">
+                  <Compass aria-hidden="true" />
                 </span>
-              )}
-              <div className="dashboard-profile-copy">
-                <h2 id="account-heading">{displayName}</h2>
-                <p>Linksy member</p>
+                <div>
+                  <p className="dashboard-card-kicker">MEET THE COMMUNITY</p>
+                  <h3>Find your next conversation</h3>
+                  <p>Search for someone and say hello.</p>
+                </div>
               </div>
             </div>
-            <Link to="/profile" className="dashboard-profile-link">
-              Edit your profile
-              <span aria-hidden="true">→</span>
-            </Link>
-          </aside>
-        </div>
+            <ChatUserList />
+          </div>
+        </section>
       </div>
     </main>
   );
