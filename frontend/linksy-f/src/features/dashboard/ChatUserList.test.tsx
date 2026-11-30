@@ -67,7 +67,7 @@ describe("ChatUserList", () => {
 
     render(
       <MemoryRouter>
-        <ChatUserList />
+        <ChatUserList onSelectUser={vi.fn()} />
       </MemoryRouter>,
     );
 
@@ -104,7 +104,7 @@ describe("ChatUserList", () => {
 
     render(
       <MemoryRouter>
-        <ChatUserList />
+        <ChatUserList onSelectUser={vi.fn()} />
       </MemoryRouter>,
     );
 

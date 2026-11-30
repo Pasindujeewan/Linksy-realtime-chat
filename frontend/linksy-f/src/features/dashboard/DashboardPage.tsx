@@ -1,5 +1,5 @@
 import {
-  Compass,
+  ArrowLeft,
   House,
   LogOut,
   MessageCircle,
@@ -8,22 +8,31 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
+import ConversationChat from "../chat/components/ConversationChat";
+import { useChatSocket } from "../../contexts/ChatSocketContext";
 import ChatUserList from "./ChatUserList";
 import RecentChats from "./RecentChats";
 import { useUser } from "../../contexts/UserContext";
 import { useToast } from "../../contexts/ToastContext";
+import type { DirectoryUser } from "../../types/auth";
 import "./DashboardPage.css";
 
 export default function DashboardPage() {
   const { user, isLoadingProfile, logout } = useUser();
+  const { onlineUserIds } = useChatSocket();
   const navigate = useNavigate();
   const toast = useToast();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [selectedContact, setSelectedContact] =
+    useState<DirectoryUser | null>(null);
 
   if (!user) return null;
 
   const displayName = user.username;
   const avatarUrl = user.avatarUrl;
+  const isContactOnline = selectedContact
+    ? onlineUserIds.has(selectedContact.id)
+    : false;
 
   async function handleLogout() {
     setIsLoggingOut(true);
@@ -44,7 +53,11 @@ export default function DashboardPage() {
 
   return (
     <main className="dashboard-shell">
-      <div className="dashboard-app">
+      <div
+        className={`dashboard-app ${
+          selectedContact ? "dashboard-app-chat-selected" : ""
+        }`}
+      >
         <nav className="dashboard-rail" aria-label="Main navigation">
           <Link to="/dashboard" className="dashboard-brand">
             <img
@@ -118,40 +131,92 @@ export default function DashboardPage() {
             <h1>Messages</h1>
             <p>Pick up where you left off.</p>
           </div>
-          <RecentChats />
+          <RecentChats
+            onSelectChat={(participant) => setSelectedContact(participant)}
+            selectedUserId={selectedContact?.id}
+          />
+          <ChatUserList
+            onSelectUser={(contact) => setSelectedContact(contact)}
+            selectedUserId={selectedContact?.id}
+          />
         </aside>
 
         <section className="dashboard-main">
           <header className="dashboard-header">
-            <div className="dashboard-header-copy">
-              <p className="dashboard-eyebrow">YOUR LINKSY SPACE</p>
-              <h2>Good to see you, {displayName}.</h2>
-            </div>
-            <div className="dashboard-header-actions">
-              <span className="dashboard-header-caption">Signed in as</span>
-              <span className="dashboard-header-name">{displayName}</span>
-            </div>
+            {selectedContact ? (
+              <div className="dashboard-conversation-header">
+                <button
+                  type="button"
+                  className="dashboard-mobile-back"
+                  aria-label="Back to conversations"
+                  onClick={() => setSelectedContact(null)}
+                >
+                  <ArrowLeft aria-hidden="true" />
+                </button>
+                {selectedContact.avatarUrl ? (
+                  <img
+                    src={selectedContact.avatarUrl}
+                    alt=""
+                    className="dashboard-conversation-avatar"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="dashboard-conversation-avatar dashboard-avatar-fallback"
+                  >
+                    <UserRound />
+                  </span>
+                )}
+                <div className="dashboard-conversation-identity">
+                  <h2>{selectedContact.username}</h2>
+                  <p>
+                    <span
+                      aria-hidden="true"
+                      className={`dashboard-conversation-presence ${
+                        isContactOnline ? "dashboard-conversation-presence-online" : ""
+                      }`}
+                    />
+                    {isContactOnline ? "Online" : "Linksy member"}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="dashboard-header-copy">
+                <p className="dashboard-eyebrow">YOUR LINKSY SPACE</p>
+                <h2>Good to see you, {displayName}.</h2>
+              </div>
+            )}
           </header>
 
-          <div className="dashboard-content">
+          <div
+            className={`dashboard-content ${
+              selectedContact ? "dashboard-content-chat" : ""
+            }`}
+          >
             {isLoadingProfile && (
               <p role="status" className="dashboard-loading">
                 Loading your profile…
               </p>
             )}
-            <div className="dashboard-discovery-heading">
-              <div>
-                <span className="dashboard-discovery-icon">
-                  <Compass aria-hidden="true" />
+            {selectedContact ? (
+              <ConversationChat
+                key={selectedContact.id}
+                recipientId={selectedContact.id}
+                currentUserId={user.id}
+                recipientName={selectedContact.username}
+              />
+            ) : (
+              <div className="dashboard-chat-empty">
+                <span className="dashboard-empty-chat-icon">
+                  <MessageCircle aria-hidden="true" />
                 </span>
-                <div>
-                  <p className="dashboard-card-kicker">MEET THE COMMUNITY</p>
-                  <h3>Find your next conversation</h3>
-                  <p>Search for someone and say hello.</p>
-                </div>
+                <h2>Your conversations, all in one place</h2>
+                <p>
+                  Choose a recent chat or pick someone from the community to
+                  start talking.
+                </p>
               </div>
-            </div>
-            <ChatUserList />
+            )}
           </div>
         </section>
       </div>

@@ -1,6 +1,5 @@
 import { MessageCircle, UserRound, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 import { useChatSocket } from "../../contexts/ChatSocketContext";
 import { useUser } from "../../contexts/UserContext";
 import {
@@ -10,6 +9,11 @@ import {
   parseIncomingMessageNotification,
   type RecentConversation,
 } from "../chat/types";
+
+interface RecentChatsProps {
+  onSelectChat: (participant: RecentConversation["participant"]) => void;
+  selectedUserId?: string;
+}
 
 function formatMessageTime(createdAt: string): string | null {
   const date = new Date(createdAt);
@@ -21,7 +25,10 @@ function formatMessageTime(createdAt: string): string | null {
   }).format(date);
 }
 
-export default function RecentChats() {
+export default function RecentChats({
+  onSelectChat,
+  selectedUserId,
+}: RecentChatsProps) {
   const { socket, onlineUserIds } = useChatSocket();
   const { user: currentUser } = useUser();
   const [conversations, setConversations] = useState<RecentConversation[]>([]);
@@ -135,10 +142,16 @@ export default function RecentChats() {
 
             return (
               <li key={conversation.id} className="recent-chats-item">
-                <Link
-                  to={`/users/${encodeURIComponent(participant.id)}`}
+                <button
+                  type="button"
+                  onClick={() => onSelectChat(participant)}
                   aria-label={`Open chat with ${participant.username}`}
-                  className="recent-chat-link"
+                  aria-pressed={selectedUserId === participant.id}
+                  className={`recent-chat-link ${
+                    selectedUserId === participant.id
+                      ? "recent-chat-link-selected"
+                      : ""
+                  }`}
                 >
                   {participant.avatarUrl ? (
                     <img
@@ -174,7 +187,7 @@ export default function RecentChats() {
                       {messageTime}
                     </time>
                   )}
-                </Link>
+                </button>
               </li>
             );
           })}

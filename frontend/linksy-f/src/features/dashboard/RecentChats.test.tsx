@@ -62,20 +62,22 @@ describe("RecentChats", () => {
 
     render(
       <MemoryRouter>
-        <RecentChats />
+        <RecentChats onSelectChat={vi.fn()} />
       </MemoryRouter>,
     );
 
-    const firstChat = await screen.findByRole("link", {
+    const firstChat = await screen.findByRole("button", {
       name: "Open chat with alex",
     });
-    const secondChat = screen.getByRole("link", {
+    const secondChat = screen.getByRole("button", {
       name: "Open chat with jordan",
     });
 
-    const chatLinks = screen.getAllByRole("link", { name: /Open chat with/ });
-    expect(chatLinks[0]).toBe(firstChat);
-    expect(chatLinks[1]).toBe(secondChat);
+    const chatButtons = screen.getAllByRole("button", {
+      name: /Open chat with/,
+    });
+    expect(chatButtons[0]).toBe(firstChat);
+    expect(chatButtons[1]).toBe(secondChat);
     expect(within(firstChat).getByText("You: See you soon")).toBeInTheDocument();
     expect(within(secondChat).getByText("Hello")).toBeInTheDocument();
   });
