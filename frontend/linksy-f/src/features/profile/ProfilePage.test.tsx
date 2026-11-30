@@ -20,6 +20,18 @@ vi.mock("../dashboard/ChatUserList", () => ({
   default: () => null,
 }));
 
+vi.mock("../dashboard/RecentChats", () => ({
+  default: () => null,
+}));
+
+vi.mock("../../contexts/ChatSocketContext", () => ({
+  useChatSocket: () => ({
+    socket: null,
+    connectionError: null,
+    onlineUserIds: new Set<string>(),
+  }),
+}));
+
 const mockedGetUserProfile = vi.mocked(getUserProfile);
 const mockedUpdateUserProfile = vi.mocked(updateUserProfile);
 
