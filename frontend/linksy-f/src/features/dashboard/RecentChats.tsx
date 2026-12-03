@@ -12,6 +12,11 @@ import {
 
 interface RecentChatsProps {
   onSelectChat: (participant: RecentConversation["participant"]) => void;
+  onFindPeople?: () => void;
+  onParticipantsLoaded?: (
+    participantIds: string[] | null,
+    status: "loading" | "loaded" | "error",
+  ) => void;
   selectedUserId?: string;
 }
 
@@ -27,6 +32,8 @@ function formatMessageTime(createdAt: string): string | null {
 
 export default function RecentChats({
   onSelectChat,
+  onFindPeople,
+  onParticipantsLoaded,
   selectedUserId,
 }: RecentChatsProps) {
   const { socket, onlineUserIds } = useChatSocket();
@@ -44,9 +51,14 @@ export default function RecentChats({
         if (!isCurrentRequest) return;
         setConversations(result);
         setError(null);
+        onParticipantsLoaded?.(
+          [...new Set(result.map(({ participant }) => participant.id))],
+          "loaded",
+        );
       })
       .catch((requestError: unknown) => {
         if (!isCurrentRequest) return;
+        onParticipantsLoaded?.(null, "error");
         setError(
           requestError instanceof Error
             ? requestError.message
@@ -60,13 +72,14 @@ export default function RecentChats({
     return () => {
       isCurrentRequest = false;
     };
-  }, [reloadCount]);
+  }, [onParticipantsLoaded, reloadCount]);
 
   useEffect(() => {
     if (!socket) return;
 
     function handleNotification(payload: unknown) {
       if (parseIncomingMessageNotification(payload)) {
+        onParticipantsLoaded?.(null, "loading");
         setIsLoading(true);
         setError(null);
         setReloadCount((count) => count + 1);
@@ -77,7 +90,7 @@ export default function RecentChats({
     return () => {
       socket.off("notification:new", handleNotification);
     };
-  }, [socket]);
+  }, [onParticipantsLoaded, socket]);
 
   return (
     <section
@@ -89,7 +102,16 @@ export default function RecentChats({
           <p className="people-panel-kicker">PICK UP WHERE YOU LEFT OFF</p>
           <h2 id="recent-chats-heading">Recent chats</h2>
         </div>
-        <a href="#people-heading" className="recent-chats-new-link">
+        <a
+          href="#people-heading"
+          onClick={(event) => {
+            if (onFindPeople) {
+              event.preventDefault();
+              onFindPeople();
+            }
+          }}
+          className="recent-chats-new-link"
+        >
           <UsersRound aria-hidden="true" />
           Find people
         </a>
@@ -111,6 +133,7 @@ export default function RecentChats({
             onClick={() => {
               setIsLoading(true);
               setError(null);
+              onParticipantsLoaded?.(null, "loading");
               setReloadCount((count) => count + 1);
             }}
             className="people-secondary-button"
@@ -125,7 +148,16 @@ export default function RecentChats({
           <MessageCircle aria-hidden="true" />
           <h3>No conversations yet</h3>
           <p>Find someone from the community and start a conversation.</p>
-          <a href="#people-heading" className="recent-chats-empty-link">
+          <a
+            href="#people-heading"
+            onClick={(event) => {
+              if (onFindPeople) {
+                event.preventDefault();
+                onFindPeople();
+              }
+            }}
+            className="recent-chats-empty-link"
+          >
             Browse people
           </a>
         </div>
