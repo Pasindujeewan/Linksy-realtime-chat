@@ -6,7 +6,7 @@ import {
   UserRound,
   UsersRound,
 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import ConversationChat from "../chat/components/ConversationChat";
 import { useChatSocket } from "../../contexts/ChatSocketContext";
@@ -25,6 +25,33 @@ export default function DashboardPage() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [selectedContact, setSelectedContact] =
     useState<DirectoryUser | null>(null);
+  const [activeSection, setActiveSection] = useState<"inbox" | "community">(
+    "inbox",
+  );
+  const [inboxParticipants, setInboxParticipants] = useState<
+    | { status: "loading" }
+    | { status: "ready"; ids: ReadonlySet<string> }
+    | { status: "error" }
+  >({ status: "loading" });
+  const handleInboxParticipantsLoaded = useCallback(
+    (
+      participantIds: string[] | null,
+      status: "loading" | "loaded" | "error",
+    ) => {
+      if (status === "loaded" && participantIds) {
+        setInboxParticipants({
+          status: "ready",
+          ids: new Set(participantIds),
+        });
+        return;
+      }
+
+      setInboxParticipants(
+        status === "loading" ? { status: "loading" } : { status: "error" },
+      );
+    },
+    [],
+  );
 
   if (!user) return null;
 
@@ -33,6 +60,11 @@ export default function DashboardPage() {
   const isContactOnline = selectedContact
     ? onlineUserIds.has(selectedContact.id)
     : false;
+
+  function showSection(section: "inbox" | "community") {
+    setSelectedContact(null);
+    setActiveSection(section);
+  }
 
   async function handleLogout() {
     setIsLoggingOut(true);
@@ -71,28 +103,40 @@ export default function DashboardPage() {
           <div className="dashboard-rail-links">
             <Link
               to="/dashboard"
+              onClick={() => showSection("inbox")}
               aria-label="Dashboard"
               title="Dashboard"
-              className="dashboard-rail-link dashboard-rail-link-active"
+              aria-current={activeSection === "inbox" ? "page" : undefined}
+              className={`dashboard-rail-link ${
+                activeSection === "inbox" ? "dashboard-rail-link-active" : ""
+              }`}
             >
               <House aria-hidden="true" />
             </Link>
-            <a
-              href="#recent-chats-heading"
-              aria-label="Recent chats"
-              title="Recent chats"
+            <button
+              type="button"
+              onClick={() => showSection("inbox")}
+              aria-label="Inbox"
+              title="Inbox"
+              aria-pressed={activeSection === "inbox"}
               className="dashboard-rail-link"
             >
               <MessageCircle aria-hidden="true" />
-            </a>
-            <a
-              href="#people-heading"
-              aria-label="Find people"
-              title="Find people"
-              className="dashboard-rail-link"
+            </button>
+            <button
+              type="button"
+              onClick={() => showSection("community")}
+              aria-label="Community"
+              title="Community"
+              aria-pressed={activeSection === "community"}
+              className={`dashboard-rail-link ${
+                activeSection === "community"
+                  ? "dashboard-rail-link-active"
+                  : ""
+              }`}
             >
               <UsersRound aria-hidden="true" />
-            </a>
+            </button>
           </div>
           <div className="dashboard-rail-bottom">
             <Link
@@ -125,20 +169,48 @@ export default function DashboardPage() {
           </div>
         </nav>
 
-        <aside className="dashboard-sidebar" aria-label="Your conversations">
+        <aside
+          className="dashboard-sidebar"
+          aria-label={
+            activeSection === "inbox" ? "Your inbox" : "Community members"
+          }
+        >
           <div className="dashboard-sidebar-top">
-            <p className="dashboard-eyebrow">YOUR INBOX</p>
-            <h1>Messages</h1>
-            <p>Pick up where you left off.</p>
+            <p className="dashboard-eyebrow">
+              {activeSection === "inbox" ? "YOUR INBOX" : "THE COMMUNITY"}
+            </p>
+            <h1>{activeSection === "inbox" ? "Messages" : "Community"}</h1>
+            <p>
+              {activeSection === "inbox"
+                ? "Pick up where you left off."
+                : "Find members who aren’t already in your inbox."}
+            </p>
           </div>
-          <RecentChats
-            onSelectChat={(participant) => setSelectedContact(participant)}
-            selectedUserId={selectedContact?.id}
-          />
-          <ChatUserList
-            onSelectUser={(contact) => setSelectedContact(contact)}
-            selectedUserId={selectedContact?.id}
-          />
+          <div hidden={activeSection !== "inbox"}>
+            <RecentChats
+              onSelectChat={(participant) => setSelectedContact(participant)}
+              onFindPeople={() => showSection("community")}
+              onParticipantsLoaded={handleInboxParticipantsLoaded}
+              selectedUserId={selectedContact?.id}
+            />
+          </div>
+          {activeSection === "community" &&
+            (inboxParticipants.status === "ready" ? (
+              <ChatUserList
+                onSelectUser={(contact) => setSelectedContact(contact)}
+                selectedUserId={selectedContact?.id}
+                inboxParticipantIds={inboxParticipants.ids}
+              />
+            ) : (
+              <p
+                role={inboxParticipants.status === "error" ? "alert" : "status"}
+                className="people-message"
+              >
+                {inboxParticipants.status === "error"
+                  ? "Your inbox couldn’t be checked. Return to Inbox and try again before browsing the community."
+                  : "Checking your inbox before loading community members…"}
+              </p>
+            ))}
         </aside>
 
         <section className="dashboard-main">

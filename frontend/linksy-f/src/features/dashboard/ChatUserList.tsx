@@ -10,6 +10,7 @@ import type { DirectoryUser, UserDirectoryPage } from "../../types/auth";
 
 interface ChatUserListProps {
   onSelectUser: (user: DirectoryUser) => void;
+  inboxParticipantIds?: ReadonlySet<string>;
   selectedUserId?: string;
 }
 
@@ -24,6 +25,7 @@ function excludeCurrentUser(
 
 export default function ChatUserList({
   onSelectUser,
+  inboxParticipantIds,
   selectedUserId,
 }: ChatUserListProps) {
   const { onlineUserIds } = useChatSocket();
@@ -152,7 +154,7 @@ export default function ChatUserList({
   const displayedUsers = excludeCurrentUser(
     isSearchActive ? searchedUsers : users,
     currentUserId,
-  );
+  ).filter((user) => !inboxParticipantIds?.has(user.id));
   const displayedError = isSearchActive ? searchError : error;
   const isLoadingUsers = isSearchActive ? isSearching : !hasLoaded;
 
