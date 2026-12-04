@@ -23,6 +23,7 @@ const accessTokenCookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
   sameSite: "strict",
+  maxAge: 60 * 60 * 1000,
 };
 
 export const loginUser = async (req, res, next) => {
@@ -53,12 +54,7 @@ export const loginUser = async (req, res, next) => {
     }
 
     const accessToken = generateAccessToken(user._id);
-    res.cookie("accessToken", accessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 15 * 60 * 1000,
-    });
+    res.cookie("accessToken", accessToken, accessTokenCookieOptions);
 
     return successResponse(
       res,
@@ -88,12 +84,7 @@ export const googleAuth = async (req, res, next) => {
     const user = await authenticateGoogleUser(validateResult.data.idToken);
     const accessToken = generateAccessToken(user._id);
 
-    res.cookie("accessToken", accessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 15 * 60 * 1000,
-    });
+    res.cookie("accessToken", accessToken, accessTokenCookieOptions);
 
     return successResponse(
       res,
@@ -165,12 +156,7 @@ export const registerUser = async (req, res, next) => {
       console.error("Failed to invalidate public users cache:", error);
     }
 
-    res.cookie("accessToken", accessToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      maxAge: 15 * 60 * 1000, // 15 minutes
-    });
+    res.cookie("accessToken", accessToken, accessTokenCookieOptions);
 
     return successResponse(
       res,
