@@ -10,7 +10,9 @@ import type {
   UserProfile,
 } from "../types/auth";
 
-const apiUrl = (import.meta.env.VITE_API_URL ?? "http://localhost:3000").replace(/\/$/, "");
+const apiUrl = (
+  import.meta.env.VITE_API_URL ?? "http://localhost:5000"
+).replace(/\/$/, "");
 
 interface ProfileImageUploadData {
   uploadToken: string;
@@ -58,16 +60,21 @@ export async function uploadProfileImage(file: File): Promise<string> {
     credentials: "include",
     body,
   });
-  const result = (await response.json()) as ApiResponse<ProfileImageUploadResponse>;
+  const result =
+    (await response.json()) as ApiResponse<ProfileImageUploadResponse>;
 
   if (!response.ok || !result.success || !result.data?.data?.uploadToken) {
-    throw new Error(result.message || "We couldn't upload your profile picture.");
+    throw new Error(
+      result.message || "We couldn't upload your profile picture.",
+    );
   }
 
   return result.data.data.uploadToken;
 }
 
-export async function registerUser(payload: RegisterPayload): Promise<RegisteredUser> {
+export async function registerUser(
+  payload: RegisterPayload,
+): Promise<RegisteredUser> {
   const response = await fetch(`${apiUrl}/api/auth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -75,15 +82,21 @@ export async function registerUser(payload: RegisterPayload): Promise<Registered
     body: JSON.stringify(payload),
   });
 
-  const result = (await response.json()) as ApiResponse<{ user?: RegisteredUser }>;
+  const result = (await response.json()) as ApiResponse<{
+    user?: RegisteredUser;
+  }>;
   if (!response.ok || !result.success || !result.data?.user) {
-    throw new Error(result.message || "We couldn't create your account. Please try again.");
+    throw new Error(
+      result.message || "We couldn't create your account. Please try again.",
+    );
   }
 
   return result.data.user;
 }
 
-export async function loginUser(payload: LoginPayload): Promise<RegisteredUser> {
+export async function loginUser(
+  payload: LoginPayload,
+): Promise<RegisteredUser> {
   const response = await fetch(`${apiUrl}/api/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -91,15 +104,21 @@ export async function loginUser(payload: LoginPayload): Promise<RegisteredUser> 
     body: JSON.stringify(payload),
   });
 
-  const result = (await response.json()) as ApiResponse<{ user?: RegisteredUser }>;
+  const result = (await response.json()) as ApiResponse<{
+    user?: RegisteredUser;
+  }>;
   if (!response.ok || !result.success || !result.data?.user) {
-    throw new Error(result.message || "We couldn't log you in. Please try again.");
+    throw new Error(
+      result.message || "We couldn't log you in. Please try again.",
+    );
   }
 
   return result.data.user;
 }
 
-export async function loginWithGoogle(idToken: string): Promise<RegisteredUser> {
+export async function loginWithGoogle(
+  idToken: string,
+): Promise<RegisteredUser> {
   const response = await fetch(`${apiUrl}/api/auth/google`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -107,10 +126,13 @@ export async function loginWithGoogle(idToken: string): Promise<RegisteredUser> 
     body: JSON.stringify({ idToken }),
   });
 
-  const result = (await response.json()) as ApiResponse<{ user?: RegisteredUser }>;
+  const result = (await response.json()) as ApiResponse<{
+    user?: RegisteredUser;
+  }>;
   if (!response.ok || !result.success || !result.data?.user) {
     throw new Error(
-      result.message || "We couldn't sign you in with Google. Please try again.",
+      result.message ||
+        "We couldn't sign you in with Google. Please try again.",
     );
   }
 
@@ -272,7 +294,9 @@ export async function updateUserProfile(
 
   const id = result.data.id ?? result.data._id;
   if (!id || !result.data.username) {
-    throw new Error("The updated profile response is missing required user details.");
+    throw new Error(
+      "The updated profile response is missing required user details.",
+    );
   }
 
   return {

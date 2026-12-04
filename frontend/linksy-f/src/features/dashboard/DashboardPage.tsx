@@ -175,6 +175,30 @@ export default function DashboardPage() {
             activeSection === "inbox" ? "Your inbox" : "Community members"
           }
         >
+          <nav className="dashboard-mobile-tabs" aria-label="Chat categories">
+            <button
+              type="button"
+              onClick={() => showSection("inbox")}
+              aria-pressed={activeSection === "inbox"}
+              className={`dashboard-mobile-tab ${
+                activeSection === "inbox" ? "dashboard-mobile-tab-active" : ""
+              }`}
+            >
+              Recent
+            </button>
+            <button
+              type="button"
+              onClick={() => showSection("community")}
+              aria-pressed={activeSection === "community"}
+              className={`dashboard-mobile-tab ${
+                activeSection === "community"
+                  ? "dashboard-mobile-tab-active"
+                  : ""
+              }`}
+            >
+              Community
+            </button>
+          </nav>
           <div className="dashboard-sidebar-top">
             <p className="dashboard-eyebrow">
               {activeSection === "inbox" ? "YOUR INBOX" : "THE COMMUNITY"}
