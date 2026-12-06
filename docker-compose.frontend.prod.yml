@@ -1,0 +1,9 @@
+services:
+  frontend:
+    build:
+      context: ./frontend/linksy-f
+      dockerfile: Dockerfile
+    container_name: linksy-frontend
+    ports:
+      - "80:80"
+    restart: unless-stopped
