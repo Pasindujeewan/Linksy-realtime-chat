@@ -19,10 +19,13 @@ export default function ProfilePage() {
   if (!user) return null;
 
   function handleEdit() {
+    const profile = user;
+    if (!profile) return;
+
     setDraft({
-      username: user.username,
-      email: user.email ?? "",
-      bio: user.bio ?? "",
+      username: profile.username,
+      email: profile.email ?? "",
+      bio: profile.bio ?? "",
     });
     setIsEditing(true);
   }

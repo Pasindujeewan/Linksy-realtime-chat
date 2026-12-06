@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import {
   leaveConversation,
   joinConversation,
@@ -18,6 +26,35 @@ import { useChatSocket } from "../../../contexts/ChatSocketContext";
 import { useMessageNotifications } from "../../../contexts/MessageNotificationContext";
 
 type ConnectionStatus = "connecting" | "ready" | "error";
+
+const EMPTY_MESSAGES: ConversationMessage[] = [];
+
+function useScopedState<T>(
+  scope: object,
+  initialValue: T,
+): [T, Dispatch<SetStateAction<T>>] {
+  const [storedValue, setStoredValue] = useState({ scope, value: initialValue });
+  const value = storedValue.scope === scope ? storedValue.value : initialValue;
+
+  const setValue = useCallback<Dispatch<SetStateAction<T>>>(
+    (nextValue) => {
+      setStoredValue((current) => {
+        const currentValue =
+          current.scope === scope ? current.value : initialValue;
+        return {
+          scope,
+          value:
+            typeof nextValue === "function"
+              ? (nextValue as (previousValue: T) => T)(currentValue)
+              : nextValue,
+        };
+      });
+    },
+    [initialValue, scope],
+  );
+
+  return [value, setValue];
+}
 
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
@@ -47,17 +84,31 @@ function mergeMessages(
 export function useConversation(recipientId: string, currentUserId: string) {
   const { socket, connectionError } = useChatSocket();
   const { setActiveConversationId } = useMessageNotifications();
-  const [messages, setMessages] = useState<ConversationMessage[]>([]);
-  const [conversationId, setConversationId] = useState<string | null>(null);
-  const [connectionStatus, setConnectionStatus] =
-    useState<ConnectionStatus>("connecting");
-  const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
-  const [hasMoreMessages, setHasMoreMessages] = useState(false);
-  const [messageCursor, setMessageCursor] = useState<MessageCursor | null>(
+  const stateScope = useMemo(
+    () => ({ currentUserId, recipientId, retryCount, socket }),
+    [currentUserId, recipientId, retryCount, socket],
+  );
+  const [messages, setMessages] = useScopedState(stateScope, EMPTY_MESSAGES);
+  const [conversationId, setConversationId] = useScopedState<string | null>(
+    stateScope,
     null,
   );
-  const [isLoadingOlderMessages, setIsLoadingOlderMessages] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useScopedState<ConnectionStatus>(
+    stateScope,
+    "connecting",
+  );
+  const [error, setError] = useScopedState<string | null>(stateScope, null);
+  const [hasMoreMessages, setHasMoreMessages] = useScopedState(
+    stateScope,
+    false,
+  );
+  const [messageCursor, setMessageCursor] =
+    useScopedState<MessageCursor | null>(stateScope, null);
+  const [isLoadingOlderMessages, setIsLoadingOlderMessages] = useScopedState(
+    stateScope,
+    false,
+  );
   const currentConversationIdRef = useRef<string | null>(null);
   const currentRecipientIdRef = useRef<string | null>(null);
 
@@ -67,13 +118,6 @@ export function useConversation(recipientId: string, currentUserId: string) {
     currentRecipientIdRef.current = recipientId;
     currentConversationIdRef.current = null;
     setActiveConversationId(null);
-    setMessages([]);
-    setConversationId(null);
-    setConnectionStatus("connecting");
-    setError(null);
-    setHasMoreMessages(false);
-    setMessageCursor(null);
-    setIsLoadingOlderMessages(false);
 
     if (!socket) {
       return () => {
@@ -260,14 +304,19 @@ export function useConversation(recipientId: string, currentUserId: string) {
         currentRecipientIdRef.current = null;
       }
     };
-  }, [currentUserId, recipientId, retryCount, setActiveConversationId, socket]);
-
-  useEffect(() => {
-    if (socket && !socket.connected && connectionError) {
-      setConnectionStatus("error");
-      setError(connectionError);
-    }
-  }, [connectionError, socket]);
+  }, [
+    currentUserId,
+    recipientId,
+    retryCount,
+    setActiveConversationId,
+    setConnectionStatus,
+    setConversationId,
+    setError,
+    setHasMoreMessages,
+    setMessageCursor,
+    setMessages,
+    socket,
+  ]);
 
   const retry = useCallback(() => {
     setRetryCount((currentCount) => currentCount + 1);
@@ -307,7 +356,17 @@ export function useConversation(recipientId: string, currentUserId: string) {
         setIsLoadingOlderMessages(false);
       }
     }
-  }, [conversationId, hasMoreMessages, isLoadingOlderMessages, messageCursor]);
+  }, [
+    conversationId,
+    hasMoreMessages,
+    isLoadingOlderMessages,
+    messageCursor,
+    setError,
+    setHasMoreMessages,
+    setIsLoadingOlderMessages,
+    setMessageCursor,
+    setMessages,
+  ]);
 
   const sendMessage = useCallback(
     async (content: string) => {
@@ -324,7 +383,7 @@ export function useConversation(recipientId: string, currentUserId: string) {
         mergeMessages(currentMessages, [message]),
       );
     },
-    [conversationId, socket],
+    [conversationId, setMessages, socket],
   );
 
   const clearConversation = useCallback(async () => {
@@ -361,13 +420,27 @@ export function useConversation(recipientId: string, currentUserId: string) {
     setHasMoreMessages(false);
     setMessageCursor(null);
     setRetryCount((currentCount) => currentCount + 1);
-  }, [conversationId, recipientId, socket]);
+  }, [
+    conversationId,
+    recipientId,
+    setHasMoreMessages,
+    setMessageCursor,
+    setMessages,
+    socket,
+  ]);
+
+  const displayedConnectionStatus =
+    socket && !socket.connected && connectionError
+      ? "error"
+      : connectionStatus;
+  const displayedError =
+    socket && !socket.connected && connectionError ? connectionError : error;
 
   return {
     messages,
     conversationId,
-    connectionStatus,
-    error,
+    connectionStatus: displayedConnectionStatus,
+    error: displayedError,
     retry,
     clearConversation,
     sendMessage,

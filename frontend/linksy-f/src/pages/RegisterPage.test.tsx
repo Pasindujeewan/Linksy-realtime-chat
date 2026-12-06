@@ -12,6 +12,18 @@ vi.mock("../features/dashboard/ChatUserList", () => ({
   default: () => null,
 }));
 
+vi.mock("../features/dashboard/RecentChats", () => ({
+  default: () => null,
+}));
+
+vi.mock("../contexts/ChatSocketContext", () => ({
+  useChatSocket: () => ({
+    socket: null,
+    connectionError: null,
+    onlineUserIds: new Set<string>(),
+  }),
+}));
+
 vi.mock("../services/authService", () => ({
   getUserProfile: vi.fn(),
   registerUser: vi.fn(),
@@ -189,7 +201,11 @@ describe("RegisterPage", () => {
     expect(mockedUploadProfileImage.mock.invocationCallOrder[0]).toBeLessThan(
       mockedRegisterUser.mock.invocationCallOrder[0],
     );
-    expect(await screen.findByRole("heading", { name: "Good to see you, alex_morgan." })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", {
+        name: "Your conversations, all in one place",
+      }),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "View your profile" }));
     expect(await screen.findByAltText("alex_morgan's profile")).toHaveAttribute(
       "src",

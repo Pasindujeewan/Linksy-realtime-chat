@@ -1,6 +1,5 @@
 import { ArrowUpRight, Search, UserRound, UsersRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
 import { useChatSocket } from "../../contexts/ChatSocketContext";
 import { useUser } from "../../contexts/UserContext";
 import {
@@ -8,6 +7,12 @@ import {
   searchUsers as searchUsersByUsername,
 } from "../../services/authService";
 import type { DirectoryUser, UserDirectoryPage } from "../../types/auth";
+
+interface ChatUserListProps {
+  onSelectUser: (user: DirectoryUser) => void;
+  inboxParticipantIds?: ReadonlySet<string>;
+  selectedUserId?: string;
+}
 
 function excludeCurrentUser(
   users: DirectoryUser[],
@@ -18,7 +23,11 @@ function excludeCurrentUser(
     : users;
 }
 
-export default function ChatUserList() {
+export default function ChatUserList({
+  onSelectUser,
+  inboxParticipantIds,
+  selectedUserId,
+}: ChatUserListProps) {
   const { onlineUserIds } = useChatSocket();
   const { user: currentUser } = useUser();
   const currentUserId = currentUser?.id;
@@ -145,7 +154,7 @@ export default function ChatUserList() {
   const displayedUsers = excludeCurrentUser(
     isSearchActive ? searchedUsers : users,
     currentUserId,
-  );
+  ).filter((user) => !inboxParticipantIds?.has(user.id));
   const displayedError = isSearchActive ? searchError : error;
   const isLoadingUsers = isSearchActive ? isSearching : !hasLoaded;
 
@@ -215,10 +224,14 @@ export default function ChatUserList() {
           <ul className="people-list">
             {displayedUsers.map((user) => (
               <li key={user.id} className="people-list-item">
-                <Link
-                  to={`/users/${encodeURIComponent(user.id)}`}
-                  aria-label={`View ${user.username}'s profile`}
-                  className="people-user-link"
+                <button
+                  type="button"
+                  onClick={() => onSelectUser(user)}
+                  aria-label={`Start a conversation with ${user.username}`}
+                  aria-pressed={selectedUserId === user.id}
+                  className={`people-user-link ${
+                    selectedUserId === user.id ? "people-user-link-selected" : ""
+                  }`}
                 >
                   {user.avatarUrl ? (
                     <img
@@ -234,17 +247,7 @@ export default function ChatUserList() {
                       <UserRound />
                     </span>
                   )}
-                  <span className="people-user-details">
-                    <span className="people-user-name">{user.username}</span>
-                    {user.lastMessage && (
-                      <span
-                        className="people-user-last-message"
-                        title={user.lastMessage}
-                      >
-                        {user.lastMessage}
-                      </span>
-                    )}
-                  </span>
+                  <span className="people-user-name">{user.username}</span>
                   {onlineUserIds.has(user.id) && (
                     <span className="people-online">
                       <span aria-hidden="true" className="people-online-dot" />
@@ -255,7 +258,7 @@ export default function ChatUserList() {
                     aria-hidden="true"
                     className="people-user-arrow"
                   />
-                </Link>
+                </button>
               </li>
             ))}
           </ul>

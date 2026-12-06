@@ -106,7 +106,11 @@ describe("registerUser", () => {
     expect(res.cookie).toHaveBeenCalledWith(
       "accessToken",
       "signed-token",
-      expect.objectContaining({ httpOnly: true, sameSite: "strict" }),
+      expect.objectContaining({
+        httpOnly: true,
+        sameSite: "strict",
+        maxAge: 60 * 60 * 1000,
+      }),
     );
     expect(res.status).toHaveBeenCalledWith(201);
     expect(res.json).toHaveBeenCalledWith(
@@ -160,7 +164,11 @@ describe("loginUser", () => {
     expect(res.cookie).toHaveBeenCalledWith(
       "accessToken",
       "signed-token",
-      expect.objectContaining({ httpOnly: true, sameSite: "strict" }),
+      expect.objectContaining({
+        httpOnly: true,
+        sameSite: "strict",
+        maxAge: 60 * 60 * 1000,
+      }),
     );
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
