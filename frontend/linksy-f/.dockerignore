@@ -1,8 +1,8 @@
+
 node_modules
 dist
-.pnpm-store
-.env
 .env.*
 !.env.example
+!.env.production
 .git
 coverage
