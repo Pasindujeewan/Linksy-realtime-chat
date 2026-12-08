@@ -1,5 +1,6 @@
-name: CI
+name: CI AND CD
 
+# Events that trigger the workflow
 on:
   pull_request:
     branches:
@@ -17,7 +18,9 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Define the jobs for the workflow
 jobs:
+  # Frontend checks
   frontend:
     name: Frontend checks
     runs-on: ubuntu-latest
@@ -46,7 +49,7 @@ jobs:
 
       - name: Run tests
         run: pnpm test:run
-
+  # Backend checks
   backend:
     name: Backend tests
     runs-on: ubuntu-latest
@@ -75,7 +78,7 @@ jobs:
 
       - name: Run tests
         run: pnpm test
-
+  # Docker image build validation
   docker-build:
     name: Docker image build validation
     runs-on: ubuntu-latest
@@ -102,3 +105,51 @@ jobs:
           file: ./backend/linksy-b/Dockerfile
           push: false
           tags: linksy-backend:ci
+
+  # Deployment to AWS EC2
+  deploy:
+    name: Deploy to AWS EC2
+    runs-on: ubuntu-latest
+
+    needs:
+      - frontend
+      - backend
+      - docker-build
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    env:
+      EC2_HOST: ${{ secrets.EC2_HOST }}
+      EC2_USERNAME: ${{ secrets.EC2_USERNAME }}
+      EC2_SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
+      BACKEND_SSH_PRIVATE_KEY: ${{ secrets.BACKEND_SSH_PRIVATE_KEY }}
+      BACKEND_PRIVATE_IP: ${{ vars.BACKEND_PRIVATE_IP }}
+
+    steps:
+      - name: Configure SSH keys
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$EC2_SSH_PRIVATE_KEY" > ~/.ssh/frontend_key
+          printf '%s\n' "$BACKEND_SSH_PRIVATE_KEY" > ~/.ssh/backend_key
+
+          chmod 600 ~/.ssh/frontend_key
+          chmod 600 ~/.ssh/backend_key
+
+      - name: Deploy frontend
+        run: |
+          ssh -i ~/.ssh/frontend_key \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=accept-new \
+            "$EC2_USERNAME@$EC2_HOST" \
+            'cd ~/apps/Linksy-realtime-chat && git pull origin main && docker compose -f docker-compose.frontend.prod.yml up -d --build'
+
+      - name: Deploy backend through frontend
+        run: |
+          ssh -i ~/.ssh/backend_key \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=accept-new \
+            -o ProxyCommand="ssh -i ~/.ssh/frontend_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -W %h:%p $EC2_USERNAME@$EC2_HOST" \
+            "$EC2_USERNAME@$BACKEND_PRIVATE_IP" \
+            'cd ~/Linksy-realtime-chat && git pull origin main && docker compose -f docker-compose.backend.prod.yml up -d --build'
